@@ -24,7 +24,19 @@ public abstract class AbstractIntegrationTest {
 
     protected static final String APP_USER_PASSWORD = "test_app_user_password";
 
-    private static final String JDBC_URL = "jdbc:postgresql://localhost:55432/rw_test";
+    // escapeSyntaxCallMode=call: pgjdbc's default ("select") always rewrites the
+    // JDBC {call ...} escape into "SELECT * FROM proc(...)", which fails for real
+    // PostgreSQL PROCEDUREs (only FUNCTIONs are invocable that way). Stored
+    // procedures called via CallableStatement (see StoredProceduresTest) need the
+    // driver to emit an actual CALL statement instead.
+    // stringtype=unspecified: without it, pgjdbc binds Java Strings as VARCHAR,
+    // and PostgreSQL's routine-overload resolution (CALL proc(...)) has no
+    // implicit VARCHAR->UUID cast, so passing a UUID string straight into a
+    // CallableStatement param (as StoredProceduresTest does, with no ::uuid cast
+    // available in {call ...} placeholders) fails to resolve. Binding as the
+    // "unknown" pseudo-type instead lets PostgreSQL infer the parameter type
+    // from the procedure signature, same as it already does for literals.
+    private static final String JDBC_URL = "jdbc:postgresql://localhost:55432/rw_test?escapeSyntaxCallMode=call&stringtype=unspecified";
     private static final String DB_USERNAME = "test";
     private static final String DB_PASSWORD = "test";
 
