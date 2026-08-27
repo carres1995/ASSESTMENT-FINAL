@@ -15,7 +15,7 @@ Built for the Employability Assessment — Cohort 6 (Clan Hamilton).
 | Auth | JWT (short-lived access token) + rotating refresh token |
 | Frontend | React 18 + TypeScript, react-i18next (es/en) |
 | AI copilot | Gemini, behind an OpenAI-SDK-shaped `AiProviderPort` (swappable) |
-| Testing | JUnit 5 + Testcontainers (real PostgreSQL, not mocked) |
+| Testing | JUnit 5 against a real PostgreSQL + pgvector container (not mocked; started manually, not via Testcontainers — see DECISIONS.md) |
 | Deployment | Docker Compose (backend + frontend); database is managed on Supabase |
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the system design and [`DECISIONS.md`](./DECISIONS.md) for the justification behind each choice and any MVP scope cuts.
@@ -80,7 +80,7 @@ Then run the suite:
 cd backend && ./mvnw test
 ```
 
-Each test class resets and re-migrates the schema (Flyway `clean()` + `migrate()`) before running, so tests don't see each other's data. See [`DECISIONS.md`](./DECISIONS.md#testing-a-manually-started-container-not-testcontainers) for why this container is started manually instead of via Testcontainers. At minimum:
+Each test class resets and re-migrates the schema (Flyway `clean()` + `migrate()`) before running, so tests don't see each other's data. See [`DECISIONS.md`](./DECISIONS.md#testing-a-manually-started-container-not-testcontainers) for why this container is started manually instead of via Testcontainers. Override `TEST_DB_JDBC_URL`/`TEST_DB_USERNAME`/`TEST_DB_PASSWORD` if your container uses different coordinates. At minimum:
 
 - a test asserting a non-member of a channel is rejected when reading its messages (RLS enforcement)
 - a test asserting the copilot never returns messages from private channels the requester does not belong to
@@ -97,9 +97,11 @@ The frontend ships in Spanish and English (`react-i18next`); no user-facing stri
 
 ```
 backend/    Spring Boot API — Clean Architecture (domain / application / infrastructure / interfaces)
+            Flyway migrations (SQL functions/procedures/views/policies) live under
+            backend/src/main/resources/db/migration/
 frontend/   React + TypeScript SPA
-db/         Flyway migrations, seed.json, SQL functions/procedures/views/policies
 docs/       ER diagram, Postman collection, execution evidence
+seed.json   Full corpus, loaded via `--seed` (see "Running the project" above) — top-level, not under backend/ or a db/ folder
 ```
 
 ## Evidence

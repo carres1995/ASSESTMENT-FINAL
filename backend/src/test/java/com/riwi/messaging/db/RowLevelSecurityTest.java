@@ -74,6 +74,44 @@ class RowLevelSecurityTest extends AbstractIntegrationTest {
         }
     }
 
+    @Test
+    void memberOfOneChannelCannotSeeUnscopedMessagesFromAnotherChannel() throws SQLException {
+        String userAId;
+        String userBId;
+        String channelAId;
+        String channelBId;
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            userAId = insertUser(conn, "usera@riwi.co");
+            userBId = insertUser(conn, "userb@riwi.co");
+            channelAId = insertChannel(conn, "channel-a");
+            channelBId = insertChannel(conn, "channel-b");
+            addMember(conn, channelAId, userAId);
+            addMember(conn, channelBId, userBId);
+            insertMessage(conn, channelAId, userAId, "A's private message");
+            insertMessage(conn, channelBId, userBId, "B's private message");
+            conn.commit();
+        }
+
+        // Unscoped query (no WHERE channel_id = ...) -- proves RLS itself
+        // restricts to the actor's channels, not just that a scoped query
+        // happens to return nothing. This is the literal shape of requirement
+        // 9's second mandatory security test: a member of ONE channel must
+        // not see a DIFFERENT private channel's content.
+        try (Connection asA = newAppUserConnection(userAId)) {
+            try (PreparedStatement ps = asA.prepareStatement("SELECT content FROM rw_messages")) {
+                ResultSet rs = ps.executeQuery();
+                int count = 0;
+                while (rs.next()) {
+                    assertEquals("A's private message", rs.getString("content"));
+                    count++;
+                }
+                assertEquals(1, count);
+            }
+            asA.commit();
+        }
+    }
+
     private boolean canSeeChannel(Connection conn, String channelId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM rw_channels WHERE id = ?::uuid")) {
             ps.setString(1, channelId);

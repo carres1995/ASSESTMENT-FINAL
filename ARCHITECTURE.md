@@ -73,7 +73,7 @@ See the ER diagram and 3FN justification in [`docs/er-diagram.md`](./docs/er-dia
     ));
   ```
   This means even a bug in the Java layer cannot leak cross-channel data — the database enforces it independently.
-- **View**: `rw_v_user_conversations` — one row per channel the current user belongs to, with last message preview and unread count, itself filtered by the same RLS policy.
+- **View**: `rw_v_user_conversations` — one row per channel the current user belongs to, with last message preview and unread count. It is protected by its own explicit `WHERE cm.user_id = current_setting('app.current_user_id', true)::uuid` filter (`rw_channel_members`, the table that filter reads, has no RLS policy of its own), and — as of the security-hardening pass — additionally by PostgreSQL's `security_invoker` view option, which makes the view run as the querying role rather than its owner, so RLS on `rw_channels`/`rw_messages` applies as a backstop underneath the explicit filter instead of being silently bypassed.
 - **Stored procedures** (minimum two, per requirement 3): `rw_sp_get_users` (paginated user lookup) and `rw_sp_edit_delete_user` (edits or soft-deletes a user account, validating the caller's permission inside the procedure).
 - **Trigger**: `AFTER INSERT OR UPDATE OF content ON rw_messages` recomputes `rw_message_embeddings.content_tsvector` (and flags the row for async re-embedding) so the search/vector index never drifts from the message content.
 

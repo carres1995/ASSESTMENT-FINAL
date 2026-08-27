@@ -3,12 +3,10 @@ package com.riwi.messaging.db;
 import com.riwi.messaging.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 
-import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -77,6 +75,85 @@ class TransactionalFunctionsTest extends AbstractIntegrationTest {
         try (Connection conn = newConnection()) {
             assertEquals("corrected text", fetchContent(conn, messageId)); // content preserved
             assertEquals(true, isMessageDeleted(conn, messageId));
+        }
+    }
+
+    @Test
+    void memberCanSendEditDeleteAsAppUserUnderRls() throws SQLException {
+        String channelId;
+        String userId;
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            userId = insertUser(conn, "appuser-flow@riwi.co");
+            channelId = insertChannel(conn, "app-user-flow");
+            addMember(conn, channelId, userId);
+            conn.commit();
+        }
+
+        String messageId;
+        try (Connection conn = newAppUserConnection(userId)) {
+            messageId = callSendMessage(conn, channelId, userId, "hello via app_user");
+            conn.commit();
+        }
+
+        try (Connection conn = newAppUserConnection(userId)) {
+            callEditMessage(conn, messageId, userId, "edited via app_user");
+            conn.commit();
+        }
+
+        try (Connection conn = newAppUserConnection(userId)) {
+            assertEquals("edited via app_user", fetchContent(conn, messageId));
+            conn.commit();
+        }
+
+        try (Connection conn = newAppUserConnection(userId)) {
+            callDeleteMessage(conn, messageId, userId);
+            conn.commit();
+        }
+
+        try (Connection conn = newAppUserConnection(userId)) {
+            assertEquals(true, isMessageDeleted(conn, messageId));
+            conn.commit();
+        }
+    }
+
+    @Test
+    void nonSenderCannotEditOrDeleteAnothersMessage() throws SQLException {
+        String channelId;
+        String senderId;
+        String otherMemberId;
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            senderId = insertUser(conn, "sender@riwi.co");
+            otherMemberId = insertUser(conn, "othermember@riwi.co");
+            channelId = insertChannel(conn, "shared");
+            addMember(conn, channelId, senderId);
+            addMember(conn, channelId, otherMemberId);
+            conn.commit();
+        }
+
+        String messageId;
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            messageId = callSendMessage(conn, channelId, senderId, "only sender may change this");
+            conn.commit();
+        }
+
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            assertThrows(SQLException.class, () -> callEditMessage(conn, messageId, otherMemberId, "hijacked"));
+            conn.rollback();
+        }
+
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            assertThrows(SQLException.class, () -> callDeleteMessage(conn, messageId, otherMemberId));
+            conn.rollback();
+        }
+
+        try (Connection conn = newConnection()) {
+            assertEquals("only sender may change this", fetchContent(conn, messageId));
+            assertEquals(false, isMessageDeleted(conn, messageId));
         }
     }
 

@@ -36,9 +36,11 @@ public abstract class AbstractIntegrationTest {
     // available in {call ...} placeholders) fails to resolve. Binding as the
     // "unknown" pseudo-type instead lets PostgreSQL infer the parameter type
     // from the procedure signature, same as it already does for literals.
-    private static final String JDBC_URL = "jdbc:postgresql://localhost:55432/rw_test?escapeSyntaxCallMode=call&stringtype=unspecified";
-    private static final String DB_USERNAME = "test";
-    private static final String DB_PASSWORD = "test";
+    private static final String JDBC_URL = System.getenv().getOrDefault(
+            "TEST_DB_JDBC_URL",
+            "jdbc:postgresql://localhost:55432/rw_test?escapeSyntaxCallMode=call&stringtype=unspecified");
+    private static final String DB_USERNAME = System.getenv().getOrDefault("TEST_DB_USERNAME", "test");
+    private static final String DB_PASSWORD = System.getenv().getOrDefault("TEST_DB_PASSWORD", "test");
 
     @BeforeAll
     static void migrate() {
