@@ -61,10 +61,14 @@ docker compose exec backend ./mvnw flyway:migrate
 To load the full corpus (`seed.json`) once the schema exists:
 
 ```bash
-docker compose exec backend ./mvnw spring-boot:run -Dspring-boot.run.arguments=--seed
+docker compose run --rm backend java -jar app.jar --seed
 ```
 
-The seed loader calls the same database functions/procedures the API uses — it never inserts rows directly — so referential and business rules are enforced identically to normal usage.
+(`docker compose exec ... ./mvnw spring-boot:run` does not work here — the runtime image only ships the built jar, not Maven or the source tree. `docker compose run` starts a separate, unpublished one-shot container instead of reaching into the already-running `backend` service, so it doesn't conflict with its port.)
+
+The seed loader calls the same database functions/procedures the API uses — it never inserts rows directly — so referential and business rules are enforced identically to normal usage. It is idempotent: users are matched by email and channels by name, so re-running `--seed` after a partial or repeat run only creates what's still missing.
+
+Every seeded user (`carlos.restrepo@riwi.co`, `ana.gomez@riwi.co`, `luis.perez@riwi.co`) gets the same login password: **`Riwi123!`** (override via `APP_SEED_DEFAULT_PASSWORD` before seeding, e.g. for a production-like environment). Log into the frontend with any of those emails and that password.
 
 ## Running tests
 

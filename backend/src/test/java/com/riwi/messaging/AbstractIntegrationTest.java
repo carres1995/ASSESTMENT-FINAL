@@ -2,6 +2,8 @@ package com.riwi.messaging;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -36,16 +38,28 @@ public abstract class AbstractIntegrationTest {
     // available in {call ...} placeholders) fails to resolve. Binding as the
     // "unknown" pseudo-type instead lets PostgreSQL infer the parameter type
     // from the procedure signature, same as it already does for literals.
-    private static final String JDBC_URL = System.getenv().getOrDefault(
+        static final String JDBC_URL_FOR_TESTS = System.getenv().getOrDefault(
             "TEST_DB_JDBC_URL",
             "jdbc:postgresql://localhost:55432/rw_test?escapeSyntaxCallMode=call&stringtype=unspecified");
-    private static final String DB_USERNAME = System.getenv().getOrDefault("TEST_DB_USERNAME", "test");
-    private static final String DB_PASSWORD = System.getenv().getOrDefault("TEST_DB_PASSWORD", "test");
+        static final String DB_USERNAME_FOR_TESTS = System.getenv().getOrDefault("TEST_DB_USERNAME", "test");
+        static final String DB_PASSWORD_FOR_TESTS = System.getenv().getOrDefault("TEST_DB_PASSWORD", "test");
+
+    @DynamicPropertySource
+    static void dynamicProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> JDBC_URL_FOR_TESTS);
+        registry.add("spring.datasource.username", () -> DB_USERNAME_FOR_TESTS);
+        registry.add("spring.datasource.password", () -> DB_PASSWORD_FOR_TESTS);
+        registry.add("spring.flyway.url", () -> JDBC_URL_FOR_TESTS);
+        registry.add("spring.flyway.user", () -> DB_USERNAME_FOR_TESTS);
+        registry.add("spring.flyway.password", () -> DB_PASSWORD_FOR_TESTS);
+        registry.add("spring.flyway.placeholders.app_user_password", () -> APP_USER_PASSWORD);
+        registry.add("app.jwt.secret", () -> "test-jwt-secret-with-at-least-32-characters");
+    }
 
     @BeforeAll
     static void migrate() {
         Flyway flyway = Flyway.configure()
-                .dataSource(JDBC_URL, DB_USERNAME, DB_PASSWORD)
+                .dataSource(JDBC_URL_FOR_TESTS, DB_USERNAME_FOR_TESTS, DB_PASSWORD_FOR_TESTS)
                 .locations("classpath:db/migration")
                 .placeholders(Map.of("app_user_password", APP_USER_PASSWORD))
                 .cleanDisabled(false)
@@ -55,11 +69,11 @@ public abstract class AbstractIntegrationTest {
     }
 
     protected Connection newConnection() throws SQLException {
-        return DriverManager.getConnection(JDBC_URL, DB_USERNAME, DB_PASSWORD);
+        return DriverManager.getConnection(JDBC_URL_FOR_TESTS, DB_USERNAME_FOR_TESTS, DB_PASSWORD_FOR_TESTS);
     }
 
     protected Connection newAppUserConnection(String actingUserId) throws SQLException {
-        Connection conn = DriverManager.getConnection(JDBC_URL, "app_user", APP_USER_PASSWORD);
+        Connection conn = DriverManager.getConnection(JDBC_URL_FOR_TESTS, "app_user", APP_USER_PASSWORD);
         conn.setAutoCommit(false);
         try (PreparedStatement ps = conn.prepareStatement("SELECT set_config('app.current_user_id', ?, true)")) {
             ps.setString(1, actingUserId);

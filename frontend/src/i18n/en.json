@@ -1,0 +1,67 @@
+{
+  "app": {
+    "title": "RIWI Messaging"
+  },
+  "login": {
+    "heading": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "error": "Incorrect email or password"
+  },
+  "nav": {
+    "conversation": "Conversation",
+    "copilot": "Copilot",
+    "profile": "Profile",
+    "logout": "Log out"
+  },
+  "channels": {
+    "heading": "Channels",
+    "empty": "You don't belong to any channel yet",
+    "error": "Couldn't load channels",
+    "loading": "Loading channels…",
+    "noMessages": "No messages yet",
+    "newConversation": "New conversation",
+    "loadingUsers": "Loading users…",
+    "usersError": "Couldn't load users",
+    "noUsers": "No other users yet"
+  },
+  "thread": {
+    "selectChannel": "Select a channel to view the conversation",
+    "empty": "No messages in this channel yet",
+    "error": "Couldn't load history",
+    "loading": "Loading messages…",
+    "loadOlder": "Load older messages",
+    "placeholder": "Type a message…",
+    "send": "Send",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "statusPending": "Sending…",
+    "statusFailed": "Failed to send — retry",
+    "deleted": "Message deleted"
+  },
+  "search": {
+    "placeholder": "Search messages…",
+    "empty": "No results",
+    "loading": "Searching…"
+  },
+  "copilot": {
+    "heading": "AI Copilot",
+    "placeholder": "Ask the copilot about your conversations…",
+    "ask": "Ask",
+    "loading": "Thinking…",
+    "error": "The copilot couldn't answer right now",
+    "citations": "Sources",
+    "empty": "Ask a question about your authorized conversations"
+  },
+  "profile": {
+    "heading": "Your profile",
+    "userId": "User ID",
+    "language": "Language",
+    "connection": "Real-time connection",
+    "connected": "Connected",
+    "disconnected": "Disconnected"
+  }
+}

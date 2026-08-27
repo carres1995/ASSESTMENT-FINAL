@@ -2,11 +2,35 @@ spring:
   application:
     name: messaging-backend
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${APP_DATASOURCE_URL:${DATABASE_URL:${SPRING_DATASOURCE_URL}}}
+    username: ${APP_DATASOURCE_USERNAME:app_user}
+    password: ${APP_DATASOURCE_PASSWORD:${APP_USER_PASSWORD}}
+    hikari:
+      data-source-properties:
+        # Without this, pgjdbc rewrites the JDBC {call ...} escape used by
+        # CallableStatement (rw_sp_get_users, rw_sp_edit_delete_user) into
+        # "SELECT * FROM proc(...)", which fails for real PROCEDUREs. Set
+        # here instead of only in the JDBC URL so it applies regardless of
+        # what connection string an operator supplies via .env.
+        escapeSyntaxCallMode: call
   flyway:
     locations: classpath:db/migration
     placeholder-replacement: true
+    url: ${SPRING_FLYWAY_URL:${DATABASE_URL:${SPRING_DATASOURCE_URL}}}
+    user: ${SPRING_FLYWAY_USERNAME:${DATABASE_USER:${SPRING_DATASOURCE_USERNAME}}}
+    password: ${SPRING_FLYWAY_PASSWORD:${DATABASE_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}}
     placeholders:
       app_user_password: ${APP_USER_PASSWORD}
+
+app:
+  ai:
+    provider: ${APP_AI_PROVIDER:local}
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-2.0-flash}
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
+  seed:
+    path: ${APP_SEED_PATH:../seed.json}
+    default-password: ${APP_SEED_DEFAULT_PASSWORD:Riwi123!}

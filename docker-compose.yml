@@ -1,0 +1,12 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - .env
+    environment:
+      APP_SEED_PATH: /app/seed.json
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - ./seed.json:/app/seed.json:ro

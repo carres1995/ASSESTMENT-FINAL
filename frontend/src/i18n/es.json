@@ -1,0 +1,67 @@
+{
+  "app": {
+    "title": "RIWI Mensajería"
+  },
+  "login": {
+    "heading": "Inicia sesión",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "error": "Correo o contraseña incorrectos"
+  },
+  "nav": {
+    "conversation": "Conversación",
+    "copilot": "Copiloto",
+    "profile": "Perfil",
+    "logout": "Cerrar sesión"
+  },
+  "channels": {
+    "heading": "Canales",
+    "empty": "No perteneces a ningún canal todavía",
+    "error": "No se pudieron cargar los canales",
+    "loading": "Cargando canales…",
+    "noMessages": "Sin mensajes todavía",
+    "newConversation": "Nueva conversación",
+    "loadingUsers": "Cargando usuarios…",
+    "usersError": "No se pudieron cargar los usuarios",
+    "noUsers": "No hay otros usuarios todavía"
+  },
+  "thread": {
+    "selectChannel": "Selecciona un canal para ver la conversación",
+    "empty": "Todavía no hay mensajes en este canal",
+    "error": "No se pudo cargar el historial",
+    "loading": "Cargando mensajes…",
+    "loadOlder": "Cargar mensajes anteriores",
+    "placeholder": "Escribe un mensaje…",
+    "send": "Enviar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "statusPending": "Enviando…",
+    "statusFailed": "No se pudo enviar — reintentar",
+    "deleted": "Mensaje eliminado"
+  },
+  "search": {
+    "placeholder": "Buscar mensajes…",
+    "empty": "Sin resultados",
+    "loading": "Buscando…"
+  },
+  "copilot": {
+    "heading": "Copiloto de IA",
+    "placeholder": "Pregúntale al copiloto sobre tus conversaciones…",
+    "ask": "Preguntar",
+    "loading": "Pensando…",
+    "error": "El copiloto no pudo responder en este momento",
+    "citations": "Fuentes",
+    "empty": "Haz una pregunta sobre tus conversaciones autorizadas"
+  },
+  "profile": {
+    "heading": "Tu perfil",
+    "userId": "ID de usuario",
+    "language": "Idioma",
+    "connection": "Conexión en tiempo real",
+    "connected": "Conectado",
+    "disconnected": "Desconectado"
+  }
+}
