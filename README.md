@@ -68,11 +68,19 @@ The seed loader calls the same database functions/procedures the API uses — it
 
 ## Running tests
 
+Start the test database once (a real `pgvector/pgvector:pg15` container — not a mock):
+
 ```bash
-./mvnw test
+docker run -d --name rw-test-postgres -p 55432:5432 -e POSTGRES_DB=rw_test -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15
 ```
 
-Integration tests spin up a real PostgreSQL container via Testcontainers (with `pgvector` and the project's migrations applied) — no mocked database. At minimum:
+Then run the suite:
+
+```bash
+cd backend && ./mvnw test
+```
+
+Each test class resets and re-migrates the schema (Flyway `clean()` + `migrate()`) before running, so tests don't see each other's data. See [`DECISIONS.md`](./DECISIONS.md#testing-a-manually-started-container-not-testcontainers) for why this container is started manually instead of via Testcontainers. At minimum:
 
 - a test asserting a non-member of a channel is rejected when reading its messages (RLS enforcement)
 - a test asserting the copilot never returns messages from private channels the requester does not belong to

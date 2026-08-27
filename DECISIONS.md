@@ -66,9 +66,15 @@ succeeded, and the Supavisor pooler proxies connections to it directly via `dbna
 
 **Why:** required explicitly (requirement 4) and matches the business rule in the project description ("messages must be deletable or editable while preserving their original state in case of failure"). `deleted_at` and `rw_message_edit_history` give an audit trail without ever running `DELETE FROM rw_messages`.
 
-## Testing: JUnit 5 + Testcontainers against real PostgreSQL
+## Testing: JUnit 5 against real PostgreSQL
 
-**Why:** the two required security tests (non-member rejected, private-channel content never leaked to the copilot) are only meaningful if RLS itself is exercised — mocking the database would test the mock, not the policy. Testcontainers spins up a real PostgreSQL (with `pgvector` and the project's own Flyway migrations applied) per test run.
+**Why:** the two required security tests (non-member rejected, private-channel content never leaked to the copilot) are only meaningful if RLS itself is exercised — mocking the database would test the mock, not the policy. Tests run against a real `pgvector/pgvector:pg15` instance, never a mock.
+
+### Testing: a manually-started container, not Testcontainers
+
+Originally planned as Testcontainers-managed (a fresh container per test run, no manual setup). On the development machine used for this assessment, Testcontainers' Docker-API client (docker-java) could not reach the Docker Desktop daemon — every connection strategy (default named pipe, the Docker Desktop Linux-engine pipe, and `tcp://localhost:2375` after enabling it in Docker Desktop settings) returned an empty/malformed `/info` response. This was verified as environment-specific, not a code or daemon problem: a plain `java.net.http.HttpClient` request against the exact same `tcp://localhost:2375/info` endpoint returned a full, real response.
+
+**Cost accepted:** `./mvnw test` now requires the test container to already be running (`docker run -d --name rw-test-postgres -p 55432:5432 ... pgvector/pgvector:pg15`, documented in README.md), instead of Testcontainers starting and tearing it down automatically. Each test class calls Flyway's `clean()` then `migrate()` in `@BeforeAll` to reproduce the same fresh-schema isolation a new Testcontainers instance would give. If a grading environment doesn't hit this Docker Desktop issue, `AbstractIntegrationTest` can revert to the original Testcontainers-managed design with no changes to any other test file — every task after the database scaffold only calls `newConnection()` / `newAppUserConnection(String)`, which kept the same signatures.
 
 ## MVP scope and cuts
 
