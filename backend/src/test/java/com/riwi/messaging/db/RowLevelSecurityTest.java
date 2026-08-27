@@ -10,6 +10,7 @@ import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RowLevelSecurityTest extends AbstractIntegrationTest {
@@ -41,6 +42,35 @@ class RowLevelSecurityTest extends AbstractIntegrationTest {
             assertFalse(canSeeChannel(asOutsider, channelId));
             assertEquals(0, countVisibleMessages(asOutsider, channelId));
             asOutsider.commit();
+        }
+    }
+
+    @Test
+    void nonMemberCannotSelfGrantChannelMembership() throws SQLException {
+        String memberId;
+        String outsiderId;
+        String channelId;
+        try (Connection conn = newConnection()) {
+            conn.setAutoCommit(false);
+            memberId = insertUser(conn, "member2@riwi.co");
+            outsiderId = insertUser(conn, "outsider2@riwi.co");
+            channelId = insertChannel(conn, "private-channel-2");
+            addMember(conn, channelId, memberId);
+            conn.commit();
+        }
+
+        // The outsider cannot INSERT into rw_channel_members to self-grant membership,
+        // because app_user role has only SELECT on that table, not INSERT.
+        try (Connection asOutsider = newAppUserConnection(outsiderId)) {
+            assertThrows(SQLException.class, () -> {
+                try (PreparedStatement ps = asOutsider.prepareStatement(
+                        "INSERT INTO rw_channel_members (channel_id, user_id, role) VALUES (?::uuid, ?::uuid, 'member')")) {
+                    ps.setString(1, channelId);
+                    ps.setString(2, outsiderId);
+                    ps.executeUpdate();
+                }
+            });
+            asOutsider.rollback();
         }
     }
 
