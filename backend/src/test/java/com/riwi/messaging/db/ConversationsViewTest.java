@@ -38,6 +38,7 @@ class ConversationsViewTest extends AbstractIntegrationTest {
                 assertEquals("team-chat", rs.getString("channel_name"));
                 // memberA sent both messages, so they count as unread only for memberB.
                 assertEquals(0, rs.getInt("unread_count"));
+                assertEquals(false, rs.next());
             }
             asA.commit();
         }
@@ -49,6 +50,7 @@ class ConversationsViewTest extends AbstractIntegrationTest {
                 ResultSet rs = ps.executeQuery();
                 assertEquals(true, rs.next());
                 assertEquals(2, rs.getInt("unread_count"));
+                assertEquals(false, rs.next());
             }
             asB.commit();
         }
