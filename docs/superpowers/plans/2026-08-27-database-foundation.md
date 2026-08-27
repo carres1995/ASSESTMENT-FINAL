@@ -6,7 +6,9 @@
 
 **Architecture:** Flyway-versioned SQL migrations under `backend/src/main/resources/db/migration/`, applied to a Testcontainers Postgres in tests and to Supabase in real deployment. No Spring context is booted yet — this sub-project only needs a datasource, so tests talk to the database with plain JDBC. The Spring Boot application layer (Clean Architecture, use cases, REST/WebSocket) is a separate, later plan.
 
-**Tech Stack:** Java 21, Maven, Flyway 10, Testcontainers (JUnit 5) with `pgvector/pgvector:pg15`, plain JDBC (`java.sql`), PostgreSQL 15 + `pgvector` + `pgcrypto`.
+**Tech Stack:** Java 21, Maven, Flyway 10, JUnit 5 against a `pgvector/pgvector:pg15` container, plain JDBC (`java.sql`), PostgreSQL 15 + `pgvector` + `pgcrypto`.
+
+**Environment note (ruling, see ledger):** the plan originally specified Testcontainers to manage the `pgvector/pgvector:pg15` container per test run. On this machine, Testcontainers' Docker-API client (docker-java) cannot reach the Docker Desktop daemon (it gets an empty/malformed `/info` response) even though the daemon is healthy and reachable over plain JDBC/HTTP — a verified, reproducible environment issue, not a code defect. `AbstractIntegrationTest` (Task 1) instead connects to a long-lived container started once via `docker run` (`docker run -d --name rw-test-postgres -p 55432:5432 -e POSTGRES_DB=rw_test -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15`), and Flyway's `clean()` + `migrate()` in `@BeforeAll` reproduce the fresh-schema isolation a new Testcontainers instance would have given. No task after Task 1 needs to change: every later task only calls `newConnection()` / `newAppUserConnection(String)`, whose signatures are unchanged.
 
 **Spec:** [`../../../ARCHITECTURE.md`](../../../ARCHITECTURE.md) (sections 3–4), [`../../../DECISIONS.md`](../../../DECISIONS.md), [`../../er-diagram.md`](../../er-diagram.md), [`../../../contexto.md`](../../../contexto.md) (requirements 1–3, 9).
 
