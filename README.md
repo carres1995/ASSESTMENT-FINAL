@@ -1,0 +1,99 @@
+# RIWI Messaging Platform
+
+Internal messaging platform for Riwi Co. S.A.S. — real-time channels, message search, and an AI copilot with Retrieval-Augmented Generation (RAG) that only ever answers from content the requesting user is authorized to see.
+
+Built for the Employability Assessment — Cohort 6 (Clan Hamilton).
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Database | PostgreSQL 15+ (hosted on Supabase) + `pgvector` |
+| Migrations | Flyway |
+| Backend | Java 21 + Spring Boot 3 (Clean Architecture, Spring JdbcClient — no JPA) |
+| Real-time | WebSocket + STOMP |
+| Auth | JWT (short-lived access token) + rotating refresh token |
+| Frontend | React 18 + TypeScript, react-i18next (es/en) |
+| AI copilot | Gemini, behind an OpenAI-SDK-shaped `AiProviderPort` (swappable) |
+| Testing | JUnit 5 + Testcontainers (real PostgreSQL, not mocked) |
+| Deployment | Docker Compose (backend + frontend); database is managed on Supabase |
+
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the system design and [`DECISIONS.md`](./DECISIONS.md) for the justification behind each choice and any MVP scope cuts.
+
+## Prerequisites
+
+- Docker + Docker Compose
+- A Supabase project (PostgreSQL 15+, `pgvector` extension enabled) — see [Database setup](#database-setup)
+- A Gemini API key
+- Java 21 and Node.js 20+ (only needed for local development outside Docker)
+
+## Database setup
+
+The database is **not** part of `docker compose up` — it runs on Supabase.
+
+1. Create a Supabase project named `bd-carlos-restrepo-hamilton`.
+2. Connect with a direct (non-pooler) connection string as the `postgres` superuser and create the database required by the assessment naming convention:
+   ```sql
+   CREATE DATABASE bd_carlos_restrepo_hamilton;
+   ```
+   If your Supabase plan does not allow creating additional databases, use the fallback documented in [`DECISIONS.md`](./DECISIONS.md#supabase-database-naming) (a dedicated schema of the same name inside `postgres`).
+3. Enable the `pgvector` extension on that database:
+   ```sql
+   CREATE EXTENSION IF NOT EXISTS vector;
+   ```
+4. Copy `.env.example` to `.env` and fill in your Supabase connection string and Gemini API key.
+
+## Running the project
+
+```bash
+cp .env.example .env   # fill in real values — never commit .env
+docker compose up
+```
+
+This starts the `backend` (Spring Boot) and `frontend` (React, served via nginx) containers. On startup, the backend runs Flyway migrations automatically against the configured Supabase database.
+
+To run migrations manually:
+
+```bash
+docker compose exec backend ./mvnw flyway:migrate
+```
+
+To load the full corpus (`seed.json`) once the schema exists:
+
+```bash
+docker compose exec backend ./mvnw spring-boot:run -Dspring-boot.run.arguments=--seed
+```
+
+The seed loader calls the same database functions/procedures the API uses — it never inserts rows directly — so referential and business rules are enforced identically to normal usage.
+
+## Running tests
+
+```bash
+./mvnw test
+```
+
+Integration tests spin up a real PostgreSQL container via Testcontainers (with `pgvector` and the project's migrations applied) — no mocked database. At minimum:
+
+- a test asserting a non-member of a channel is rejected when reading its messages (RLS enforcement)
+- a test asserting the copilot never returns messages from private channels the requester does not belong to
+
+## API documentation
+
+Once the backend is running, interactive API docs are available via Swagger UI at `/swagger-ui.html` (OpenAPI spec at `/v3/api-docs`). A Postman collection export is also included in `docs/postman/`.
+
+## Internationalization
+
+The frontend ships in Spanish and English (`react-i18next`); no user-facing string is hardcoded in a component — all copy lives in `frontend/src/i18n/{es,en}.json`.
+
+## Project structure
+
+```
+backend/    Spring Boot API — Clean Architecture (domain / application / infrastructure / interfaces)
+frontend/   React + TypeScript SPA
+db/         Flyway migrations, seed.json, SQL functions/procedures/views/policies
+docs/       ER diagram, Postman collection, execution evidence
+```
+
+## Evidence
+
+A demo video (≤5 minutes) covering login, sending a message, search, a copilot answer with citations, and a correct denial for an out-of-permission question is included at `docs/evidence/`.
