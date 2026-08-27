@@ -1,0 +1,53 @@
+{
+  "entities": [
+    {
+      "name": "rw_users",
+      "description": "Riwi employees who can authenticate and exchange messages.",
+      "normalization_notes": "1NF: no multivalued columns. 3NF: 'position' depends only on the user id, not on any other non-key column."
+    },
+    {
+      "name": "rw_channels",
+      "description": "Direct or group conversations.",
+      "normalization_notes": "type is constrained to direct|group via CHECK, not a separate lookup table (YAGNI at this scale)."
+    },
+    {
+      "name": "rw_channel_members",
+      "description": "Join entity between users and channels; carries a per-channel role.",
+      "normalization_notes": "2NF: role and joined_at depend on the full (channel_id, user_id) pair, not on either column alone."
+    },
+    {
+      "name": "rw_messages",
+      "description": "Messages sent in a channel; soft-deleted, never physically removed.",
+      "normalization_notes": "status and deleted_at depend only on the message id; channel_name/sender_email are deliberately NOT stored here (would be a transitive dependency)."
+    }
+  ],
+  "relationships": [
+    { "from": "rw_users", "to": "rw_channel_members", "type": "one-to-many", "rule": "a user can be a member of many channels" },
+    { "from": "rw_channels", "to": "rw_channel_members", "type": "one-to-many", "rule": "a channel has many members" },
+    { "from": "rw_channels", "to": "rw_messages", "type": "one-to-many", "rule": "a channel contains many messages" },
+    { "from": "rw_users", "to": "rw_messages", "type": "one-to-many", "rule": "a user sends many messages" }
+  ],
+  "business_rules": [
+    "A user can only read messages in channels they are a member of (enforced by RLS, not just application code).",
+    "A message can never be physically deleted — only soft-deleted via deleted_at.",
+    "Editing a message preserves the previous content in rw_message_edit_history before overwriting it.",
+    "Only one rw_system_prompts row may be is_active at a time.",
+    "An email is unique only among non-deleted users, so it can be reused after account deletion."
+  ],
+  "seed_data": {
+    "users": [
+      { "email": "carlos.restrepo@riwi.co", "full_name": "Carlos Restrepo", "position": "Software Engineer" },
+      { "email": "ana.gomez@riwi.co", "full_name": "Ana Gomez", "position": "Product Manager" },
+      { "email": "luis.perez@riwi.co", "full_name": "Luis Perez", "position": "QA Analyst" }
+    ],
+    "channels": [
+      { "name": "general", "type": "group", "members": ["carlos.restrepo@riwi.co", "ana.gomez@riwi.co", "luis.perez@riwi.co"] },
+      { "name": "carlos-ana-dm", "type": "direct", "members": ["carlos.restrepo@riwi.co", "ana.gomez@riwi.co"] }
+    ],
+    "messages": [
+      { "channel": "general", "sender": "carlos.restrepo@riwi.co", "content": "Bienvenidos al canal general del equipo." },
+      { "channel": "general", "sender": "ana.gomez@riwi.co", "content": "Gracias Carlos, aqui coordinamos las entregas." },
+      { "channel": "carlos-ana-dm", "sender": "ana.gomez@riwi.co", "content": "Podemos revisar el avance del backend hoy?" }
+    ]
+  }
+}
